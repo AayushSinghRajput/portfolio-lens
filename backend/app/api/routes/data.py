@@ -3,7 +3,7 @@ from __future__ import annotations
 from dataclasses import asdict
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import desc, func, select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.db.session import get_db
@@ -25,32 +25,44 @@ router = APIRouter(prefix="/api/data", tags=["Market Data"])
 @router.get("/status", response_model=DataStatusResponse)
 def get_data_status(db: Session = Depends(get_db)) -> DataStatusResponse:
     stocks = db.scalars(select(Stock).order_by(Stock.ticker.asc())).all()
-    total_rows = int(db.scalar(select(func.count(HistoricalPrice.id))) or 0)
-    latest_global_date = db.scalar(select(func.max(HistoricalPrice.price_date)))
+
+    agg_rows = db.execute(
+        select(
+            HistoricalPrice.stock_id,
+            func.count(HistoricalPrice.id),
+            func.min(HistoricalPrice.price_date),
+            func.max(HistoricalPrice.price_date),
+        ).group_by(HistoricalPrice.stock_id)
+    ).all()
+    agg_map = {
+        row[0]: (int(row[1] or 0), row[2], row[3]) for row in agg_rows
+    }
+
+    latest_price_rows = db.execute(
+        select(HistoricalPrice.stock_id, HistoricalPrice.adjusted_close)
+        .distinct(HistoricalPrice.stock_id)
+        .order_by(HistoricalPrice.stock_id.asc(), HistoricalPrice.price_date.desc())
+    ).all()
+    latest_price_map = {row[0]: float(row[1]) for row in latest_price_rows}
+
+    latest_log_rows = db.scalars(
+        select(DataIngestionLog)
+        .distinct(DataIngestionLog.ticker)
+        .order_by(
+            DataIngestionLog.ticker.asc(),
+            DataIngestionLog.collection_completed_at.desc(),
+        )
+    ).all()
+    latest_log_map = {log.ticker: log for log in latest_log_rows}
+
+    total_rows = sum(v[0] for v in agg_map.values())
+    latest_dates = [v[2] for v in agg_map.values() if v[2] is not None]
+    latest_global_date = max(latest_dates) if latest_dates else None
 
     ticker_statuses: list[TickerDataStatus] = []
     for stock in stocks:
-        stats = db.execute(
-            select(
-                func.count(HistoricalPrice.id),
-                func.min(HistoricalPrice.price_date),
-                func.max(HistoricalPrice.price_date),
-            ).where(HistoricalPrice.stock_id == stock.id)
-        ).one()
-        obs_count, first_dt, latest_dt = int(stats[0] or 0), stats[1], stats[2]
-
-        latest_price_row = db.scalar(
-            select(HistoricalPrice)
-            .where(HistoricalPrice.stock_id == stock.id)
-            .order_by(desc(HistoricalPrice.price_date))
-            .limit(1)
-        )
-        latest_log = db.scalar(
-            select(DataIngestionLog)
-            .where(DataIngestionLog.ticker == stock.ticker)
-            .order_by(desc(DataIngestionLog.collection_completed_at))
-            .limit(1)
-        )
+        obs_count, first_dt, latest_dt = agg_map.get(stock.id, (0, None, None))
+        latest_log = latest_log_map.get(stock.ticker)
 
         ticker_statuses.append(
             TickerDataStatus(
@@ -60,9 +72,7 @@ def get_data_status(db: Session = Depends(get_db)) -> DataStatusResponse:
                 observations_count=obs_count,
                 first_date=first_dt,
                 latest_date=latest_dt,
-                latest_adjusted_close=(
-                    float(latest_price_row.adjusted_close) if latest_price_row else None
-                ),
+                latest_adjusted_close=latest_price_map.get(stock.id),
                 last_ingestion_status=latest_log.status if latest_log else None,
                 last_collected_at=(
                     latest_log.collection_completed_at if latest_log else None

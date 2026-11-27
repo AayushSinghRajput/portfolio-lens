@@ -16,17 +16,27 @@ from app.services.analytics.service import get_active_portfolio
 
 def list_supported_stocks(db: Session) -> list[dict]:
     stocks = db.scalars(select(Stock).order_by(Stock.ticker.asc())).all()
+    counts_rows = db.execute(
+        select(HistoricalPrice.stock_id, func.count(HistoricalPrice.id)).group_by(
+            HistoricalPrice.stock_id
+        )
+    ).all()
+    counts_map = {row[0]: int(row[1]) for row in counts_rows}
+
+    latest_rows = db.execute(
+        select(
+            HistoricalPrice.stock_id,
+            HistoricalPrice.price_date,
+            HistoricalPrice.adjusted_close,
+        )
+        .distinct(HistoricalPrice.stock_id)
+        .order_by(HistoricalPrice.stock_id.asc(), HistoricalPrice.price_date.desc())
+    ).all()
+    latest_map = {row[0]: (row[1], float(row[2])) for row in latest_rows}
+
     results: list[dict] = []
     for stock in stocks:
-        count = db.scalar(
-            select(func.count(HistoricalPrice.id)).where(HistoricalPrice.stock_id == stock.id)
-        ) or 0
-        latest = db.scalar(
-            select(HistoricalPrice)
-            .where(HistoricalPrice.stock_id == stock.id)
-            .order_by(desc(HistoricalPrice.price_date))
-            .limit(1)
-        )
+        latest_entry = latest_map.get(stock.id)
         results.append(
             {
                 "id": stock.id,
@@ -36,9 +46,9 @@ def list_supported_stocks(db: Session) -> list[dict]:
                 "industry": stock.industry,
                 "exchange": stock.exchange,
                 "currency": stock.currency,
-                "latest_price": float(latest.adjusted_close) if latest else None,
-                "latest_price_date": latest.price_date if latest else None,
-                "observations_count": int(count),
+                "latest_price": latest_entry[1] if latest_entry else None,
+                "latest_price_date": latest_entry[0] if latest_entry else None,
+                "observations_count": counts_map.get(stock.id, 0),
             }
         )
     return results

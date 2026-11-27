@@ -66,18 +66,15 @@ def load_latest_prices(
 ) -> dict[str, tuple[date, Decimal]]:
     if not tickers:
         return {}
-    stocks = db.scalars(select(Stock).where(Stock.ticker.in_(tickers))).all()
-    latest: dict[str, tuple[date, Decimal]] = {}
-    for stock in stocks:
-        row = db.scalar(
-            select(HistoricalPrice)
-            .where(HistoricalPrice.stock_id == stock.id)
-            .order_by(desc(HistoricalPrice.price_date))
-            .limit(1)
-        )
-        if row is not None:
-            latest[stock.ticker] = (row.price_date, row.adjusted_close)
-    return latest
+    stmt = (
+        select(Stock.ticker, HistoricalPrice.price_date, HistoricalPrice.adjusted_close)
+        .join(HistoricalPrice, HistoricalPrice.stock_id == Stock.id)
+        .where(Stock.ticker.in_(tickers))
+        .distinct(Stock.ticker)
+        .order_by(Stock.ticker.asc(), HistoricalPrice.price_date.desc())
+    )
+    rows = db.execute(stmt).all()
+    return {row[0]: (row[1], row[2]) for row in rows}
 
 
 def load_price_matrix(db: Session, tickers: list[str]) -> pd.DataFrame:
