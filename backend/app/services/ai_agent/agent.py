@@ -23,7 +23,11 @@ Strict Rules:
 2. Never claim hypothetical stress tests or historical reconstructions are forecasts of future returns.
 3. Never provide personalized investment advice or buy/sell/hold recommendations. Frame insights objectively and educationally.
 4. Clearly state when requested data is unavailable or if a ticker is not in the portfolio or curated 10-stock universe.
-5. Present numbers accurately with units ($, %, dates) matching the tool outputs, and structure explanations clearly with concise headings or bullet points."""
+5. Format every response cleanly and concisely:
+   - Start with a brief 1-line title (`### ...`) and a compact Markdown key-metrics table when reporting figures.
+   - Follow with 2-4 crisp bullet points explaining what the figures mean in plain language.
+   - Note key assumptions or hypothetical limitations briefly in 1 short sentence (do not repeat long legal boilerplate).
+   - Present numbers accurately with units ($, %, dates) matching the tool outputs."""
 
 
 class AIAgentUnavailableError(RuntimeError):

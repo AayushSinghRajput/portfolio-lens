@@ -10,6 +10,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
+import { MarkdownResponse } from "@/components/analyst/MarkdownResponse";
 import { formatCurrency, formatPercent } from "@/lib/format";
 import { api } from "@/services/api";
 import type {
@@ -249,7 +250,11 @@ export default function AnalystPage() {
                     </div>
                   )}
 
-                  <div className="whitespace-pre-wrap">{msg.content}</div>
+                  {msg.role === "assistant" ? (
+                    <MarkdownResponse content={msg.content} />
+                  ) : (
+                    <div className="whitespace-pre-wrap">{msg.content}</div>
+                  )}
 
                   {msg.role === "assistant" && msg.disclaimer && (
                     <p className="mt-3 pt-2 border-t border-[#1E293B] text-[10px] text-slate-500">
