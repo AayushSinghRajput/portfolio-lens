@@ -11,10 +11,16 @@ from app.models.holding import PortfolioHolding
 from app.models.portfolio import Portfolio
 from app.models.stock import Stock
 from app.schemas.portfolio import HoldingCreateRequest, HoldingUpdateRequest
+from app.services.analytics.cache import get_cached, invalidate_all_caches, set_cached
 from app.services.analytics.service import get_active_portfolio
 
 
 def list_supported_stocks(db: Session) -> list[dict]:
+    cache_key = ("stocks_list",)
+    cached = get_cached(cache_key)
+    if cached is not None:
+        return cached
+
     stocks = db.scalars(select(Stock).order_by(Stock.ticker.asc())).all()
     counts_rows = db.execute(
         select(HistoricalPrice.stock_id, func.count(HistoricalPrice.id)).group_by(
@@ -51,7 +57,7 @@ def list_supported_stocks(db: Session) -> list[dict]:
                 "observations_count": counts_map.get(stock.id, 0),
             }
         )
-    return results
+    return set_cached(cache_key, results)
 
 
 def create_holding(
@@ -74,6 +80,7 @@ def create_holding(
     db.add(holding)
     db.commit()
     db.refresh(holding)
+    invalidate_all_caches()
     return holding
 
 
@@ -89,6 +96,7 @@ def update_holding(
     holding.purchase_date = payload.purchase_date
     db.commit()
     db.refresh(holding)
+    invalidate_all_caches()
     return holding
 
 
@@ -98,6 +106,7 @@ def delete_holding(db: Session, holding_id: int) -> None:
         raise LookupError(f"Holding {holding_id} not found.")
     db.delete(holding)
     db.commit()
+    invalidate_all_caches()
 
 
 def get_grounded_price_for_date(

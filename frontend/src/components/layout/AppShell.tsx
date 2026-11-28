@@ -15,7 +15,8 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { DataStatusModal } from "@/components/layout/DataStatusModal";
 import { formatShortDate } from "@/lib/format";
-import { api } from "@/services/api";
+import { subscribeCacheInvalidation } from "@/lib/queryCache";
+import { api, apiCache } from "@/services/api";
 import type { DataStatus, PortfolioSummary } from "@/types/api";
 
 const NAV_ITEMS = [
@@ -30,10 +31,20 @@ export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [statusModalOpen, setStatusModalOpen] = useState(false);
-  const [summary, setSummary] = useState<PortfolioSummary | null>(null);
-  const [dataStatus, setDataStatus] = useState<DataStatus | null>(null);
+  const [summary, setSummary] = useState<PortfolioSummary | null>(() =>
+    apiCache.getSummary()
+  );
+  const [dataStatus, setDataStatus] = useState<DataStatus | null>(() =>
+    apiCache.getDataStatus()
+  );
 
   const [reloadTick, setReloadTick] = useState(0);
+
+  useEffect(() => {
+    return subscribeCacheInvalidation(() => {
+      setReloadTick((n) => n + 1);
+    });
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -49,7 +60,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     return () => {
       active = false;
     };
-  }, [pathname, reloadTick]);
+  }, [reloadTick]);
 
   return (
     <div className="min-h-screen bg-[#090D16] text-slate-100 flex">

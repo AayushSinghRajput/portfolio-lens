@@ -14,20 +14,25 @@ import {
 } from "recharts";
 import { EmptyState, ErrorBanner, PanelSkeleton } from "@/components/ui/StateBlocks";
 import { formatCurrency, formatPercent, formatSignedCurrency } from "@/lib/format";
-import { api } from "@/services/api";
+import { api, apiCache } from "@/services/api";
 import type { HoldingItem, StressTestResult } from "@/types/api";
 
 const PRESETS = [5, 10, 20];
 
 export default function SimulatorPage() {
-  const [holdings, setHoldings] = useState<HoldingItem[]>([]);
+  const cachedHoldings = apiCache.getHoldings();
+  const [holdings, setHoldings] = useState<HoldingItem[]>(
+    () => cachedHoldings ?? []
+  );
   const [scenarioType, setScenarioType] = useState<"market_wide" | "individual_stock">(
     "market_wide"
   );
-  const [selectedTicker, setSelectedTicker] = useState<string>("");
+  const [selectedTicker, setSelectedTicker] = useState<string>(
+    () => cachedHoldings?.[0]?.ticker ?? ""
+  );
   const [declinePct, setDeclinePct] = useState<string>("10");
   const [result, setResult] = useState<StressTestResult | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => !cachedHoldings);
   const [running, setRunning] = useState(false);
   const [error, setError] = useState<string | null>(null);
 

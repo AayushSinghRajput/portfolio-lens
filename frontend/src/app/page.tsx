@@ -12,7 +12,7 @@ import {
   formatShortDate,
   formatSignedCurrency,
 } from "@/lib/format";
-import { api } from "@/services/api";
+import { api, apiCache } from "@/services/api";
 import type {
   ExposureData,
   HoldingItem,
@@ -21,11 +21,19 @@ import type {
 } from "@/types/api";
 
 export default function OverviewPage() {
-  const [summary, setSummary] = useState<PortfolioSummary | null>(null);
-  const [performance, setPerformance] = useState<PortfolioPerformance | null>(null);
-  const [exposure, setExposure] = useState<ExposureData | null>(null);
-  const [holdings, setHoldings] = useState<HoldingItem[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [summary, setSummary] = useState<PortfolioSummary | null>(() =>
+    apiCache.getSummary()
+  );
+  const [performance, setPerformance] = useState<PortfolioPerformance | null>(
+    () => apiCache.getPerformance()
+  );
+  const [exposure, setExposure] = useState<ExposureData | null>(() =>
+    apiCache.getExposure()
+  );
+  const [holdings, setHoldings] = useState<HoldingItem[]>(
+    () => apiCache.getHoldings() ?? []
+  );
+  const [loading, setLoading] = useState(() => !apiCache.getSummary());
   const [error, setError] = useState<string | null>(null);
 
   const [reloadTick, setReloadTick] = useState(0);
@@ -38,11 +46,12 @@ export default function OverviewPage() {
 
   useEffect(() => {
     let active = true;
+    const force = reloadTick > 0;
     Promise.all([
-      api.getPortfolioSummary(),
-      api.getPortfolioPerformance(),
-      api.getExposure(),
-      api.getHoldings(),
+      api.getPortfolioSummary(force),
+      api.getPortfolioPerformance(force),
+      api.getExposure(force),
+      api.getHoldings(force),
     ])
       .then(([sumRes, perfRes, expRes, holdRes]) => {
         if (!active) return;
@@ -51,6 +60,7 @@ export default function OverviewPage() {
         setExposure(expRes);
         setHoldings(holdRes);
         setError(null);
+        api.prefetchAllTabs();
       })
       .catch((err) => {
         if (!active) return;

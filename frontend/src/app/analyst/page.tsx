@@ -12,7 +12,7 @@ import {
 import { useEffect, useState, type FormEvent } from "react";
 import { MarkdownResponse } from "@/components/analyst/MarkdownResponse";
 import { formatCurrency, formatPercent } from "@/lib/format";
-import { api } from "@/services/api";
+import { api, apiCache } from "@/services/api";
 import type {
   ChatMessage,
   PortfolioSummary,
@@ -46,7 +46,9 @@ const REGISTERED_TOOLS = [
 ];
 
 export default function AnalystPage() {
-  const [summary, setSummary] = useState<PortfolioSummary | null>(null);
+  const [summary, setSummary] = useState<PortfolioSummary | null>(() =>
+    apiCache.getSummary()
+  );
   const [messages, setMessages] = useState<RichMessage[]>([]);
   const [input, setInput] = useState("");
   const [loading, setLoading] = useState(false);

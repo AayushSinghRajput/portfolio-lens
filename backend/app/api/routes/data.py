@@ -17,6 +17,7 @@ from app.schemas.data import (
     TickerCollectResultResponse,
     TickerDataStatus,
 )
+from app.services.analytics.cache import get_cached, invalidate_all_caches, set_cached
 from app.services.market_data.collector import collect_market_data
 
 router = APIRouter(prefix="/api/data", tags=["Market Data"])
@@ -24,6 +25,11 @@ router = APIRouter(prefix="/api/data", tags=["Market Data"])
 
 @router.get("/status", response_model=DataStatusResponse)
 def get_data_status(db: Session = Depends(get_db)) -> DataStatusResponse:
+    cache_key = ("data_status",)
+    cached = get_cached(cache_key)
+    if cached is not None:
+        return cached
+
     stocks = db.scalars(select(Stock).order_by(Stock.ticker.asc())).all()
 
     agg_rows = db.execute(
@@ -81,13 +87,16 @@ def get_data_status(db: Session = Depends(get_db)) -> DataStatusResponse:
             )
         )
 
-    return DataStatusResponse(
-        data_source="Yahoo Finance (yfinance)",
-        mode="Historical Daily Observations",
-        total_stocks=len(stocks),
-        total_price_rows=total_rows,
-        latest_market_date=latest_global_date,
-        tickers=ticker_statuses,
+    return set_cached(
+        cache_key,
+        DataStatusResponse(
+            data_source="Yahoo Finance (yfinance)",
+            mode="Historical Daily Observations",
+            total_stocks=len(stocks),
+            total_price_rows=total_rows,
+            latest_market_date=latest_global_date,
+            tickers=ticker_statuses,
+        ),
     )
 
 
@@ -102,6 +111,7 @@ def trigger_collection(
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
 
+    invalidate_all_caches()
     succeeded = sum(1 for r in results if r.status == "SUCCESS")
     failed = sum(1 for r in results if r.status != "SUCCESS")
     return DataCollectResponse(

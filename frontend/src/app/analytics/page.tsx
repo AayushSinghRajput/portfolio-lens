@@ -14,7 +14,7 @@ import {
 } from "recharts";
 import { EmptyState, ErrorBanner, PanelSkeleton } from "@/components/ui/StateBlocks";
 import { formatCurrency, formatPercent, formatShortDate } from "@/lib/format";
-import { api } from "@/services/api";
+import { api, apiCache } from "@/services/api";
 import type {
   CorrelationData,
   ExposureData,
@@ -33,12 +33,26 @@ function getCorrelationCellStyle(val: number | null, isDiagonal: boolean): strin
 }
 
 export default function AnalyticsPage() {
-  const [risk, setRisk] = useState<RiskMetrics | null>(null);
-  const [exposure, setExposure] = useState<ExposureData | null>(null);
-  const [performance, setPerformance] = useState<PortfolioPerformance | null>(null);
-  const [correlation, setCorrelation] = useState<CorrelationData | null>(null);
+  const [risk, setRisk] = useState<RiskMetrics | null>(() => apiCache.getRisk());
+  const [exposure, setExposure] = useState<ExposureData | null>(() =>
+    apiCache.getExposure()
+  );
+  const [performance, setPerformance] = useState<PortfolioPerformance | null>(
+    () => apiCache.getPerformance()
+  );
+  const [correlation, setCorrelation] = useState<CorrelationData | null>(() =>
+    apiCache.getCorrelation(false)
+  );
   const [includeUniverse, setIncludeUniverse] = useState(false);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(
+    () =>
+      !(
+        apiCache.getRisk() &&
+        apiCache.getExposure() &&
+        apiCache.getPerformance() &&
+        apiCache.getCorrelation(false)
+      )
+  );
   const [corrLoading, setCorrLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -52,11 +66,12 @@ export default function AnalyticsPage() {
 
   useEffect(() => {
     let active = true;
+    const force = reloadTick > 0;
     Promise.all([
-      api.getRiskMetrics(),
-      api.getExposure(),
-      api.getPortfolioPerformance(),
-      api.getCorrelation(false),
+      api.getRiskMetrics(force),
+      api.getExposure(force),
+      api.getPortfolioPerformance(force),
+      api.getCorrelation(false, force),
     ])
       .then(([riskRes, expRes, perfRes, corrRes]) => {
         if (!active) return;

@@ -1,3 +1,8 @@
+import {
+  fetchWithCache,
+  getCachedData,
+  invalidateAllClientCache,
+} from "@/lib/queryCache";
 import type {
   AIChatResponse,
   ChatMessage,
@@ -57,7 +62,11 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
       if (typeof errBody?.detail === "string") {
         detail = errBody.detail;
       } else if (Array.isArray(errBody?.detail)) {
-        detail = errBody.detail.map((d: { msg?: string }) => d.msg).filter(Boolean).join("; ") || detail;
+        detail =
+          errBody.detail
+            .map((d: { msg?: string }) => d.msg)
+            .filter(Boolean)
+            .join("; ") || detail;
       }
     } catch {
       // Fallback to status message
@@ -72,51 +81,145 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return response.json() as Promise<T>;
 }
 
+const CACHE_KEYS = {
+  stocks: "stocks",
+  summary: "portfolio:summary",
+  performance: "portfolio:performance",
+  holdings: "portfolio:holdings",
+  risk: "analytics:risk",
+  exposure: "analytics:exposure",
+  correlationPortfolio: "analytics:correlation:false",
+  correlationUniverse: "analytics:correlation:true",
+  dataStatus: "data:status",
+} as const;
+
+export const apiCache = {
+  getStocks: () => getCachedData<StockItem[]>(CACHE_KEYS.stocks),
+  getSummary: () => getCachedData<PortfolioSummary>(CACHE_KEYS.summary),
+  getPerformance: () =>
+    getCachedData<PortfolioPerformance>(CACHE_KEYS.performance),
+  getHoldings: () => getCachedData<HoldingItem[]>(CACHE_KEYS.holdings),
+  getRisk: () => getCachedData<RiskMetrics>(CACHE_KEYS.risk),
+  getExposure: () => getCachedData<ExposureData>(CACHE_KEYS.exposure),
+  getCorrelation: (includeUniverse = false) =>
+    getCachedData<CorrelationData>(
+      includeUniverse
+        ? CACHE_KEYS.correlationUniverse
+        : CACHE_KEYS.correlationPortfolio
+    ),
+  getDataStatus: () => getCachedData<DataStatus>(CACHE_KEYS.dataStatus),
+};
+
 export const api = {
-  getStocks: () => request<StockItem[]>("/api/stocks"),
+  getStocks: (force = false) =>
+    fetchWithCache(CACHE_KEYS.stocks, () => request<StockItem[]>("/api/stocks"), 60_000, force),
   getGroundedPrice: (ticker: string, targetDate: string) =>
     request<GroundedPriceResponse>(
       `/api/stocks/${encodeURIComponent(ticker)}/grounded-price?target_date=${encodeURIComponent(targetDate)}`
     ),
-  getPortfolioSummary: () => request<PortfolioSummary>("/api/portfolio/summary"),
-  getPortfolioPerformance: () =>
-    request<PortfolioPerformance>("/api/portfolio/performance"),
-  getHoldings: () => request<HoldingItem[]>("/api/portfolio/holdings"),
-  createHolding: (payload: HoldingCreatePayload) =>
-    request<HoldingItem>("/api/portfolio/holdings", {
+  getPortfolioSummary: (force = false) =>
+    fetchWithCache(
+      CACHE_KEYS.summary,
+      () => request<PortfolioSummary>("/api/portfolio/summary"),
+      60_000,
+      force
+    ),
+  getPortfolioPerformance: (force = false) =>
+    fetchWithCache(
+      CACHE_KEYS.performance,
+      () => request<PortfolioPerformance>("/api/portfolio/performance"),
+      60_000,
+      force
+    ),
+  getHoldings: (force = false) =>
+    fetchWithCache(
+      CACHE_KEYS.holdings,
+      () => request<HoldingItem[]>("/api/portfolio/holdings"),
+      60_000,
+      force
+    ),
+  createHolding: async (payload: HoldingCreatePayload) => {
+    const res = await request<HoldingItem>("/api/portfolio/holdings", {
       method: "POST",
       body: JSON.stringify(payload),
-    }),
-  updateHolding: (id: number, payload: HoldingUpdatePayload) =>
-    request<HoldingItem>(`/api/portfolio/holdings/${id}`, {
+    });
+    invalidateAllClientCache();
+    return res;
+  },
+  updateHolding: async (id: number, payload: HoldingUpdatePayload) => {
+    const res = await request<HoldingItem>(`/api/portfolio/holdings/${id}`, {
       method: "PUT",
       body: JSON.stringify(payload),
-    }),
-  deleteHolding: (id: number) =>
-    request<void>(`/api/portfolio/holdings/${id}`, {
+    });
+    invalidateAllClientCache();
+    return res;
+  },
+  deleteHolding: async (id: number) => {
+    await request<void>(`/api/portfolio/holdings/${id}`, {
       method: "DELETE",
-    }),
-  getRiskMetrics: () => request<RiskMetrics>("/api/analytics/risk"),
-  getExposure: () => request<ExposureData>("/api/analytics/exposure"),
-  getCorrelation: (includeUniverse = false) =>
-    request<CorrelationData>(
-      `/api/analytics/correlation?include_universe=${includeUniverse ? "true" : "false"}`
+    });
+    invalidateAllClientCache();
+  },
+  getRiskMetrics: (force = false) =>
+    fetchWithCache(
+      CACHE_KEYS.risk,
+      () => request<RiskMetrics>("/api/analytics/risk"),
+      60_000,
+      force
+    ),
+  getExposure: (force = false) =>
+    fetchWithCache(
+      CACHE_KEYS.exposure,
+      () => request<ExposureData>("/api/analytics/exposure"),
+      60_000,
+      force
+    ),
+  getCorrelation: (includeUniverse = false, force = false) =>
+    fetchWithCache(
+      includeUniverse
+        ? CACHE_KEYS.correlationUniverse
+        : CACHE_KEYS.correlationPortfolio,
+      () =>
+        request<CorrelationData>(
+          `/api/analytics/correlation?include_universe=${includeUniverse ? "true" : "false"}`
+        ),
+      60_000,
+      force
     ),
   runStressTest: (payload: StressTestPayload) =>
     request<StressTestResult>("/api/analytics/stress-test", {
       method: "POST",
       body: JSON.stringify(payload),
     }),
-  getDataStatus: () => request<DataStatus>("/api/data/status"),
-  collectMarketData: () =>
-    request<DataCollectResult>("/api/data/collect", {
+  getDataStatus: (force = false) =>
+    fetchWithCache(
+      CACHE_KEYS.dataStatus,
+      () => request<DataStatus>("/api/data/status"),
+      60_000,
+      force
+    ),
+  collectMarketData: async () => {
+    const res = await request<DataCollectResult>("/api/data/collect", {
       method: "POST",
       body: JSON.stringify({ period: "1y" }),
-    }),
+    });
+    invalidateAllClientCache();
+    return res;
+  },
   chatWithAnalyst: (messages: ChatMessage[]) =>
     request<AIChatResponse>("/api/ai/chat", {
       method: "POST",
       body: JSON.stringify({ messages }),
     }),
   getExportCsvUrl: () => `${API_BASE_URL}/api/portfolio/export`,
+  prefetchAllTabs: () => {
+    void Promise.allSettled([
+      api.getStocks(),
+      api.getHoldings(),
+      api.getRiskMetrics(),
+      api.getExposure(),
+      api.getCorrelation(false),
+      api.getDataStatus(),
+    ]);
+  },
 };

@@ -13,6 +13,7 @@ from app.models.holding import PortfolioHolding
 from app.models.portfolio import Portfolio
 from app.models.snapshot import PortfolioSnapshot
 from app.models.stock import Stock
+from app.services.analytics.cache import get_cached, set_cached
 from app.services.analytics.metrics import (
     CorrelationResult,
     ExposureResult,
@@ -136,17 +137,28 @@ def sync_portfolio_snapshots(
 def get_portfolio_valuation(
     db: Session, portfolio_id: int | None = None
 ) -> tuple[Portfolio, PortfolioValuationResult]:
+    cache_key = ("valuation", portfolio_id)
+    cached = get_cached(cache_key)
+    if cached is not None:
+        return cached
+
     portfolio = get_active_portfolio(db, portfolio_id)
     holdings = load_holding_inputs(db, portfolio.id)
     tickers = sorted({h.ticker for h in holdings})
     latest_prices = load_latest_prices(db, tickers)
     valuation = compute_portfolio_valuation(holdings, latest_prices)
-    return portfolio, valuation
+    return set_cached(cache_key, (portfolio, valuation))
 
 
 def get_portfolio_performance(
     db: Session, portfolio_id: int | None = None, persist_snapshots: bool = False
 ) -> tuple[Portfolio, HistoricalPerformanceResult]:
+    cache_key = ("performance", portfolio_id)
+    if not persist_snapshots:
+        cached = get_cached(cache_key)
+        if cached is not None:
+            return cached
+
     portfolio = get_active_portfolio(db, portfolio_id)
     holdings = load_holding_inputs(db, portfolio.id)
     tickers = sorted({h.ticker for h in holdings})
@@ -154,26 +166,38 @@ def get_portfolio_performance(
     perf = compute_historical_performance(holdings, price_matrix)
     if persist_snapshots and perf.points:
         sync_portfolio_snapshots(db, portfolio.id, perf)
-    return portfolio, perf
+    return set_cached(cache_key, (portfolio, perf))
 
 
 def get_portfolio_risk(
     db: Session, portfolio_id: int | None = None
 ) -> tuple[Portfolio, RiskMetricsResult]:
+    cache_key = ("risk", portfolio_id)
+    cached = get_cached(cache_key)
+    if cached is not None:
+        return cached
     portfolio, perf = get_portfolio_performance(db, portfolio_id)
-    return portfolio, compute_risk_metrics(perf)
+    return set_cached(cache_key, (portfolio, compute_risk_metrics(perf)))
 
 
 def get_portfolio_exposure(
     db: Session, portfolio_id: int | None = None
 ) -> tuple[Portfolio, ExposureResult]:
+    cache_key = ("exposure", portfolio_id)
+    cached = get_cached(cache_key)
+    if cached is not None:
+        return cached
     portfolio, valuation = get_portfolio_valuation(db, portfolio_id)
-    return portfolio, compute_exposure(valuation)
+    return set_cached(cache_key, (portfolio, compute_exposure(valuation)))
 
 
 def get_portfolio_correlation(
     db: Session, portfolio_id: int | None = None, include_universe: bool = False
 ) -> tuple[Portfolio, CorrelationResult]:
+    cache_key = ("correlation", portfolio_id, include_universe)
+    cached = get_cached(cache_key)
+    if cached is not None:
+        return cached
     portfolio = get_active_portfolio(db, portfolio_id)
     if include_universe:
         tickers = list(db.scalars(select(Stock.ticker).order_by(Stock.ticker)).all())
@@ -181,7 +205,7 @@ def get_portfolio_correlation(
         holdings = load_holding_inputs(db, portfolio.id)
         tickers = sorted({h.ticker for h in holdings})
     price_matrix = load_price_matrix(db, tickers)
-    return portfolio, compute_correlation_matrix(price_matrix)
+    return set_cached(cache_key, (portfolio, compute_correlation_matrix(price_matrix)))
 
 
 def run_portfolio_stress_test(

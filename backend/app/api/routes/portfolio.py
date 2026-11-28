@@ -19,12 +19,20 @@ from app.schemas.portfolio import (
     PortfolioSummaryResponse,
     StockResponse,
 )
+from app.services.analytics.cache import get_cached, set_cached
+from app.services.analytics.metrics import (
+    compute_exposure,
+    compute_historical_performance,
+    compute_portfolio_valuation,
+    compute_risk_metrics,
+)
 from app.services.analytics.service import (
     get_active_portfolio,
-    get_portfolio_exposure,
     get_portfolio_performance,
-    get_portfolio_risk,
     get_portfolio_valuation,
+    load_holding_inputs,
+    load_latest_prices,
+    load_price_matrix,
 )
 from app.services.portfolio.service import (
     create_holding,
@@ -80,15 +88,31 @@ def get_summary(
     portfolio_id: int | None = Query(default=None),
     db: Session = Depends(get_db),
 ) -> PortfolioSummaryResponse:
+    cache_key = ("summary_response", portfolio_id)
+    cached = get_cached(cache_key)
+    if cached is not None:
+        return cached
+
     try:
-        portfolio, valuation = get_portfolio_valuation(db, portfolio_id)
-        _, perf = get_portfolio_performance(db, portfolio.id)
-        _, risk = get_portfolio_risk(db, portfolio.id)
-        _, exposure = get_portfolio_exposure(db, portfolio.id)
+        portfolio = get_active_portfolio(db, portfolio_id)
+        holdings = load_holding_inputs(db, portfolio.id)
+        tickers = sorted({h.ticker for h in holdings})
+        latest_prices = load_latest_prices(db, tickers)
+        price_matrix = load_price_matrix(db, tickers)
     except ValueError as exc:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=str(exc)) from exc
 
-    return PortfolioSummaryResponse(
+    valuation = compute_portfolio_valuation(holdings, latest_prices)
+    perf = compute_historical_performance(holdings, price_matrix)
+    risk = compute_risk_metrics(perf)
+    exposure = compute_exposure(valuation)
+
+    set_cached(("valuation", portfolio.id), (portfolio, valuation))
+    set_cached(("performance", portfolio.id), (portfolio, perf))
+    set_cached(("risk", portfolio.id), (portfolio, risk))
+    set_cached(("exposure", portfolio.id), (portfolio, exposure))
+
+    response = PortfolioSummaryResponse(
         portfolio=PortfolioResponse.model_validate(portfolio),
         total_market_value=valuation.total_market_value,
         total_invested_capital=valuation.total_invested_capital,
@@ -114,6 +138,7 @@ def get_summary(
         missing_price_tickers=valuation.missing_price_tickers,
         is_sample_data=portfolio.is_sample,
     )
+    return set_cached(cache_key, response)
 
 
 @router.get("/portfolio/performance", response_model=PortfolioPerformanceResponse)

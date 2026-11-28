@@ -11,14 +11,22 @@ import {
   formatShortDate,
   formatSignedCurrency,
 } from "@/lib/format";
-import { api } from "@/services/api";
+import { api, apiCache } from "@/services/api";
 import type { HoldingItem, PortfolioSummary, StockItem } from "@/types/api";
 
 export default function HoldingsPage() {
-  const [holdings, setHoldings] = useState<HoldingItem[]>([]);
-  const [stocks, setStocks] = useState<StockItem[]>([]);
-  const [summary, setSummary] = useState<PortfolioSummary | null>(null);
-  const [loading, setLoading] = useState(true);
+  const [holdings, setHoldings] = useState<HoldingItem[]>(
+    () => apiCache.getHoldings() ?? []
+  );
+  const [stocks, setStocks] = useState<StockItem[]>(
+    () => apiCache.getStocks() ?? []
+  );
+  const [summary, setSummary] = useState<PortfolioSummary | null>(() =>
+    apiCache.getSummary()
+  );
+  const [loading, setLoading] = useState(
+    () => !(apiCache.getHoldings() && apiCache.getStocks() && apiCache.getSummary())
+  );
   const [error, setError] = useState<string | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [editingHolding, setEditingHolding] = useState<HoldingItem | null>(null);
@@ -27,17 +35,17 @@ export default function HoldingsPage() {
   const [reloadTick, setReloadTick] = useState(0);
 
   const loadData = useCallback(() => {
-    setLoading(true);
     setError(null);
     setReloadTick((n) => n + 1);
   }, []);
 
   useEffect(() => {
     let active = true;
+    const force = reloadTick > 0;
     Promise.all([
-      api.getHoldings(),
-      api.getStocks(),
-      api.getPortfolioSummary(),
+      api.getHoldings(force),
+      api.getStocks(force),
+      api.getPortfolioSummary(force),
     ])
       .then(([holdRes, stockRes, sumRes]) => {
         if (!active) return;
