@@ -14,7 +14,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import { DataStatusModal } from "@/components/layout/DataStatusModal";
-import { formatShortDate } from "@/lib/format";
 import { subscribeCacheInvalidation } from "@/lib/queryCache";
 import { api, apiCache } from "@/services/api";
 import type { DataStatus, PortfolioSummary } from "@/types/api";
@@ -195,19 +194,6 @@ export function AppShell({ children }: { children: ReactNode }) {
           </div>
 
           <div className="flex items-center gap-2.5 shrink-0">
-            <button
-              type="button"
-              onClick={() => setStatusModalOpen(true)}
-              className="hidden sm:inline-flex items-center gap-1.5 rounded-md border border-[#1E293B] bg-[#0F1522] px-2.5 py-1 text-[11px] text-slate-300 hover:border-[#2B3B55] focus-visible:outline-2 focus-visible:outline-teal-400 transition-colors cursor-pointer"
-            >
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-              <span className="font-numeric">
-                {dataStatus?.latest_market_date
-                  ? `Data ${formatShortDate(dataStatus.latest_market_date)}`
-                  : "Data Status"}
-              </span>
-            </button>
-
             <Link
               href="/analyst"
               className="inline-flex items-center gap-1.5 rounded-md border border-teal-500/40 bg-teal-500/10 px-3 py-1.5 text-xs font-medium text-teal-300 hover:bg-teal-500/20 focus-visible:outline-2 focus-visible:outline-teal-400 transition-colors"
