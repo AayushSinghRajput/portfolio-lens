@@ -317,16 +317,6 @@ export default function AnalyticsPage() {
               Position weights aggregated by ticker
             </p>
           </div>
-          <div className="flex flex-wrap gap-2">
-            {exposure.concentration_observations.map((obs, idx) => (
-              <span
-                key={idx}
-                className="rounded-sm border border-[#2B3B55] bg-[#090D16] px-2.5 py-1 text-[11px] text-slate-300"
-              >
-                {obs}
-              </span>
-            ))}
-          </div>
         </div>
 
         <div className="overflow-x-auto">

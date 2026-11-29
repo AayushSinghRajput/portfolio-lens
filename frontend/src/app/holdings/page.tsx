@@ -92,9 +92,6 @@ export default function HoldingsPage() {
           <h1 className="text-lg font-semibold tracking-tight text-slate-100">
             Holdings Management
           </h1>
-          <p className="text-xs text-slate-400">
-            Manage equity positions in the sample portfolio from the curated 10-stock US universe.
-          </p>
         </div>
 
         <div className="flex items-center gap-2">

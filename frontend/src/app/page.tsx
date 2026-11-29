@@ -9,7 +9,6 @@ import {
   formatCurrency,
   formatPercent,
   formatShares,
-  formatShortDate,
   formatSignedCurrency,
 } from "@/lib/format";
 import { api, apiCache } from "@/services/api";
@@ -124,13 +123,6 @@ export default function OverviewPage() {
           <h1 className="text-lg font-semibold tracking-tight text-slate-100">
             Portfolio Overview
           </h1>
-          <p className="text-xs text-slate-400">
-            Illustrative sample portfolio · Valuation as of{" "}
-            <span className="font-numeric text-slate-300">
-              {formatShortDate(summary.as_of_date)}
-            </span>{" "}
-            (Yahoo Finance adjusted close)
-          </p>
         </div>
         <div className="flex items-center gap-2">
           <a
