@@ -14,6 +14,10 @@ def client() -> TestClient:
 
 
 def test_health_and_stocks_endpoints(client: TestClient) -> None:
+    root = client.get("/")
+    assert root.status_code == 200
+    assert root.json()["status"] == "ok"
+
     health = client.get("/api/health")
     assert health.status_code == 200
     body = health.json()
