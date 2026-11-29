@@ -145,17 +145,6 @@ export default function AnalyticsPage() {
         <h1 className="text-lg font-semibold tracking-tight text-slate-100">
           Risk & Diversification Analytics
         </h1>
-        <p className="text-xs text-slate-400">
-          Computed in Python (NumPy/Pandas) from {risk.observation_count} aligned trading days (
-          <span className="font-numeric text-slate-300">
-            {formatShortDate(risk.observation_start)}
-          </span>{" "}
-          to{" "}
-          <span className="font-numeric text-slate-300">
-            {formatShortDate(risk.observation_end)}
-          </span>
-          )
-        </p>
       </div>
 
       {/* Risk KPI Ledger */}
@@ -379,10 +368,6 @@ export default function AnalyticsPage() {
             <h2 className="text-sm font-semibold tracking-tight text-slate-100">
               Pairwise Daily Return Correlation Matrix
             </h2>
-            <p className="text-[11px] text-slate-400 mt-0.5">
-              Pearson correlation of daily adjusted-close returns ({correlation?.observation_count || 0}{" "}
-              sessions) · Values range from -1.00 (inverse) to +1.00 (co-moving)
-            </p>
           </div>
 
           <div
@@ -466,33 +451,6 @@ export default function AnalyticsPage() {
         ) : (
           <p className="text-xs text-slate-400">Insufficient data to compute correlation matrix.</p>
         )}
-      </section>
-
-      {/* Contextual Metric Definitions */}
-      <section className="rounded-md border border-[#1E293B] bg-[#0B101B] p-5">
-        <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-300 mb-3">
-          Methodology & Metric Definitions
-        </h2>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs text-slate-400 leading-relaxed">
-          <div>
-            <p className="font-medium text-slate-200 mb-1">Annualized Volatility</p>
-            <p>
-              Measures historical daily return dispersion scaled by √252 trading days per year. Higher volatility indicates wider day-to-day portfolio swings.
-            </p>
-          </div>
-          <div>
-            <p className="font-medium text-slate-200 mb-1">Maximum Drawdown</p>
-            <p>
-              Captures the steepest peak-to-trough percentage loss observed within the collected 1-year window, highlighting downside stress exposure.
-            </p>
-          </div>
-          <div>
-            <p className="font-medium text-slate-200 mb-1">Pairwise Correlation & HHI</p>
-            <p>
-              Lower correlation pairs (+0.20 or lower) dampen combined portfolio swings. HHI closer to 1.0 signals concentrated exposure; lower values indicate broader diversification.
-            </p>
-          </div>
-        </div>
       </section>
     </div>
   );

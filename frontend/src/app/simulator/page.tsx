@@ -138,9 +138,6 @@ export default function SimulatorPage() {
           <h1 className="text-lg font-semibold tracking-tight text-slate-100">
             Market Stress Simulator
           </h1>
-          <p className="text-xs text-slate-400">
-            Deterministic Python stress calculations across market-wide and single-stock shock scenarios.
-          </p>
         </div>
         <span className="inline-flex items-center gap-1.5 self-start sm:self-auto rounded-sm border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-[11px] font-medium uppercase tracking-wider text-amber-300">
           <AlertCircle className="h-3.5 w-3.5" aria-hidden="true" />

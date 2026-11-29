@@ -6,7 +6,6 @@ import {
   CheckCircle2,
   Send,
   Terminal,
-  Wrench,
   XCircle,
 } from "lucide-react";
 import { useEffect, useState, type FormEvent } from "react";
@@ -35,14 +34,6 @@ const SUGGESTED_QUESTIONS = [
   "Compare Apple and Microsoft in my portfolio.",
   "Explain maximum drawdown in simple terms.",
   "Is my portfolio diversified?",
-];
-
-const REGISTERED_TOOLS = [
-  { name: "get_portfolio_summary", desc: "Market value, cost basis & return" },
-  { name: "get_risk_metrics", desc: "Volatility (√252) & max drawdown" },
-  { name: "get_sector_exposure", desc: "Sector weights & concentration" },
-  { name: "run_stress_test", desc: "Market-wide & single-stock shocks" },
-  { name: "compare_holdings", desc: "Return, vol, drawdown & correlation" },
 ];
 
 export default function AnalystPage() {
@@ -114,14 +105,7 @@ export default function AnalystPage() {
           <h1 className="text-lg font-semibold tracking-tight text-slate-100">
             PortfolioLens AI — Financial Research Assistant
           </h1>
-          <p className="text-xs text-slate-400">
-            Grounded in Python backend calculations and Neon PostgreSQL data via DeepSeek tool calling.
-          </p>
         </div>
-        <span className="inline-flex items-center gap-1.5 self-start sm:self-auto rounded-sm border border-[#2B3B55] bg-[#0F1522] px-2.5 py-1 text-[11px] font-medium text-slate-300">
-          <Wrench className="h-3 w-3 text-teal-400" aria-hidden="true" />
-          5 Approved Backend Tools
-        </span>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
@@ -176,20 +160,6 @@ export default function AnalystPage() {
               ))}
             </div>
           </div>
-
-          <div className="rounded-md border border-[#1E293B] bg-[#0B101B] p-4 space-y-2">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-              Server-Side Analytical Tools
-            </p>
-            <ul className="space-y-1.5">
-              {REGISTERED_TOOLS.map((tool) => (
-                <li key={tool.name} className="text-[11px]">
-                  <span className="font-numeric text-teal-300">{tool.name}</span>
-                  <span className="text-slate-500"> — {tool.desc}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
         </aside>
 
         {/* Conversation Workspace */}
@@ -204,7 +174,7 @@ export default function AnalystPage() {
                   Ask a Portfolio or Risk Question
                 </h2>
                 <p className="text-xs text-slate-400 leading-relaxed">
-                  Select a prompt from the left rail or enter your own question below. Numerical answers are fetched by invoking backend Python analytics tools rather than guessing.
+                  Select a prompt from the left rail or enter your own question below to analyze portfolio performance, risk, and stress scenarios.
                 </p>
               </div>
             )}
@@ -270,7 +240,7 @@ export default function AnalystPage() {
             {loading && (
               <div className="rounded-md border border-[#1E293B] bg-[#090D16] px-4 py-3 text-xs text-teal-300 flex items-center gap-2">
                 <span className="h-2 w-2 rounded-full bg-teal-400 animate-pulse" />
-                Invoking backend financial tools and generating analysis via DeepSeek...
+                Analyzing portfolio data...
               </div>
             )}
 
