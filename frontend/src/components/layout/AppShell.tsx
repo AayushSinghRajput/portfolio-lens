@@ -16,7 +16,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { DataStatusModal } from "@/components/layout/DataStatusModal";
 import { subscribeCacheInvalidation } from "@/lib/queryCache";
 import { api, apiCache } from "@/services/api";
-import type { DataStatus, PortfolioSummary } from "@/types/api";
+import type { DataStatus } from "@/types/api";
 
 const NAV_ITEMS = [
   { href: "/", label: "Overview", icon: LayoutDashboard },
@@ -30,9 +30,6 @@ export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [statusModalOpen, setStatusModalOpen] = useState(false);
-  const [summary, setSummary] = useState<PortfolioSummary | null>(() =>
-    apiCache.getSummary()
-  );
   const [dataStatus, setDataStatus] = useState<DataStatus | null>(() =>
     apiCache.getDataStatus()
   );
@@ -47,10 +44,10 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     let active = true;
-    Promise.all([api.getPortfolioSummary(), api.getDataStatus()])
-      .then(([sumRes, dataRes]) => {
+    api
+      .getDataStatus()
+      .then((dataRes) => {
         if (!active) return;
-        setSummary(sumRes);
         setDataStatus(dataRes);
       })
       .catch(() => {
@@ -180,17 +177,6 @@ export function AppShell({ children }: { children: ReactNode }) {
             >
               <Menu className="h-5 w-5" />
             </button>
-            <div className="flex items-center gap-2 min-w-0">
-              <span className="text-xs sm:text-sm font-semibold text-slate-100 truncate">
-                {summary?.portfolio.name || "Core US Equity Sample"}
-              </span>
-              <span className="hidden sm:inline-flex items-center rounded-sm border border-amber-500/30 bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wider text-amber-300">
-                Sample Portfolio
-              </span>
-              <span className="hidden md:inline-flex font-numeric text-[11px] text-slate-500">
-                {summary?.portfolio.base_currency || "USD"}
-              </span>
-            </div>
           </div>
 
           <div className="flex items-center gap-2.5 shrink-0">
