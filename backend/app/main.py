@@ -47,6 +47,7 @@ def create_app() -> FastAPI:
     app.include_router(ai.router)
 
     @app.get("/", tags=["Health"])
+    @app.head("/", include_in_schema=False)
     def root() -> dict[str, str]:
         return {
             "service": settings.APP_NAME,

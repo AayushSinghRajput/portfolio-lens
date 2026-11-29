@@ -18,11 +18,17 @@ def test_health_and_stocks_endpoints(client: TestClient) -> None:
     assert root.status_code == 200
     assert root.json()["status"] == "ok"
 
+    root_head = client.head("/")
+    assert root_head.status_code == 200
+
     health = client.get("/api/health")
     assert health.status_code == 200
     body = health.json()
     assert body["status"] == "ok"
     assert body["database"] == "connected"
+
+    health_head = client.head("/api/health")
+    assert health_head.status_code == 200
 
     stocks = client.get("/api/stocks")
     assert stocks.status_code == 200

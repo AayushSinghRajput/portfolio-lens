@@ -11,6 +11,7 @@ router = APIRouter(prefix="/api", tags=["Health"])
 
 
 @router.get("/health")
+@router.head("/health", include_in_schema=False)
 def health_check(db: Session = Depends(get_db)) -> dict:
     settings = get_settings()
     try:
