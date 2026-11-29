@@ -26,9 +26,6 @@ PortfolioLens is a single-user, demo-first stock portfolio analytics platform bu
 - [Data Collection & Engineering Methodology](docs/data-methodology.md)
 - [Financial Analytics Methodology](docs/financial-methodology.md)
 - [DeepSeek AI Agent Design](docs/ai-agent.md)
-- [Agent Skills & Development Workflow](docs/agent-workflow.md)
-- [Design System](DESIGN.md) & [Product Context](PRODUCT.md)
-- [Contributing Guide](CONTRIBUTING.md)
 
 ---
 

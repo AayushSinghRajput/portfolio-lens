@@ -35,3 +35,13 @@ Thumbs.db
 .idea/
 *.swp
 *.swo
+
+# Local-only planning, agent workflow & boilerplate docs
+plan.md
+DESIGN.md
+PRODUCT.md
+CONTRIBUTING.md
+docs/agent-workflow.md
+docs/screenshots/.gitkeep
+frontend/AGENTS.md
+frontend/README.md
