@@ -150,9 +150,6 @@ export function PerformanceChartPanel({
             </ResponsiveContainer>
           </div>
         )}
-        <p className="mt-3 text-[11px] text-slate-500 leading-relaxed">
-          {performance.methodology_note}
-        </p>
       </div>
     </section>
   );

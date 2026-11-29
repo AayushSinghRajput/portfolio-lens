@@ -285,11 +285,6 @@ export default function OverviewPage() {
                   {exposure.top_3_weight_pct.toFixed(2)}%
                 </span>
               </div>
-              {exposure.concentration_observations[0] && (
-                <p className="text-[11px] text-slate-400 pt-1 leading-relaxed">
-                  {exposure.concentration_observations[0]}
-                </p>
-              )}
             </div>
           )}
         </section>
