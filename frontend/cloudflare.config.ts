@@ -1,6 +1,6 @@
 const config = {
   worker: {
-    name: "portfoliolens",
+    name: "portfolio-lens",
     compatibilityDate: "2026-11-29",
     assets: {
       htmlHandling: "auto-trailing-slash",
