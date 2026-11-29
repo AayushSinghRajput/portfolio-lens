@@ -339,25 +339,6 @@ export default function SimulatorPage() {
                   </BarChart>
                 </ResponsiveContainer>
               </div>
-
-              <div className="rounded-md border border-[#1E293B] bg-[#090D16] px-4 py-3 text-xs text-slate-300 space-y-1">
-                <p className="font-medium text-amber-300">
-                  Hypothetical Scenario Summary (
-                  {result.scenario_type === "market_wide"
-                    ? `Market-Wide -${result.decline_pct}%`
-                    : `${result.affected_ticker} -${result.decline_pct}%`}
-                  )
-                </p>
-                {result.affected_holding_value !== null && (
-                  <p className="text-slate-400">
-                    Affected {result.affected_ticker} current holding value:{" "}
-                    <span className="font-numeric text-slate-200">
-                      {formatCurrency(result.affected_holding_value)}
-                    </span>
-                  </p>
-                )}
-                <p className="text-[11px] text-slate-500">{result.disclaimer}</p>
-              </div>
             </>
           ) : (
             <div className="py-12 text-center text-xs text-slate-400">
